@@ -1,0 +1,109 @@
+--- a/sys/arch/atari/conf/files.atari
++++ b/sys/arch/atari/conf/files.atari
+@@ -186,6 +186,12 @@
+ # EtherNEC on Atari ROM cartridge slot
+ attach	ne at mainbus with ne_mb: rtl80x9
+ file	arch/atari/dev/if_ne_mb.c	ne_mb
++
++# NetUSBee USB host controller, sharing the ROM cartridge mappings with ne.
++include "dev/usb/files.usb"
++device	netusbee: usbus, usbroothub
++attach	netusbee at ne
++file	arch/atari/dev/netusbee.c	netusbee
+ 
+ # ISA Plug 'n Play devices
+ file	arch/atari/isa/isapnp_machdep.c	isapnp
+--- a/sys/conf/files
++++ b/sys/conf/files
+@@ -925,7 +925,7 @@
+ # Novell NE2000-compatible Ethernet cards, based on the
+ # National Semiconductor DS8390.
+ #
+-device	ne: ether, ifnet, arp, dp8390nic, mii
++device ne { }: ether, ifnet, arp, dp8390nic, mii
+ file	dev/ic/ne2000.c			ne
+ 
+ # 8250/16[45]50-based "com" ports
+--- a/sys/arch/atari/dev/if_ne_mb.c
++++ b/sys/arch/atari/dev/if_ne_mb.c
+@@ -56,6 +56,7 @@
+ #include <dev/ic/dp8390var.h>
+ #include <dev/ic/ne2000reg.h>
+ #include <dev/ic/ne2000var.h>
++#include <atari/dev/netusbeevar.h>
+ 
+ /*
+  * EtherNEC specific address configuration
+@@ -130,13 +131,11 @@
+ 	iot = ethernec_init_bus_space_tag(&bs);
+ 
+ 	/* map I/O space for read ops */
+-	if (bus_space_map(iot, ETHERNEC_READ_PORT,
+-	    NE2000_NPORTS << ETHERNEC_PORT_STRIDE, 0, &ioh) != 0)
++	if (bus_space_map(iot, ETHERNEC_READ_PORT, 0x10000, 0, &ioh) != 0)
+ 		goto out;
+ 
+ 	/* map I/O space for write ops */
+-	if (bus_space_map(iot, ETHERNEC_WRITE_PORT,
+-	    NE2000_NPORTS << ETHERNEC_PORT_STRIDE, 0, &iowh) != 0)
++	if (bus_space_map(iot, ETHERNEC_WRITE_PORT, 0x10000, 0, &iowh) != 0)
+ 		goto out1;
+ 
+ 	/* XXX abuse stride for offset of write ports from read ones */
+@@ -169,9 +168,9 @@
+ 	}
+ 
+  out2:
+-	bus_space_unmap(iot, iowh, NE2000_NPORTS << ETHERNEC_PORT_STRIDE);
++	bus_space_unmap(iot, iowh, 0x10000);
+  out1:
+-	bus_space_unmap(iot, ioh, NE2000_NPORTS << ETHERNEC_PORT_STRIDE);
++	bus_space_unmap(iot, ioh, 0x10000);
+  out:
+ 	return rv;
+ }
+@@ -193,13 +192,11 @@
+ 	iot = ethernec_init_bus_space_tag(&sc->sc_bs);
+ 
+ 	/* map I/O space for read ops */
+-	if (bus_space_map(iot, ETHERNEC_READ_PORT,
+-	    NE2000_NPORTS << ETHERNEC_PORT_STRIDE, 0, &ioh) != 0)
++	if (bus_space_map(iot, ETHERNEC_READ_PORT, 0x10000, 0, &ioh) != 0)
+ 		goto out;
+ 
+ 	/* map I/O space for write ops */
+-	if (bus_space_map(iot, ETHERNEC_WRITE_PORT,
+-	    NE2000_NPORTS << ETHERNEC_PORT_STRIDE, 0, &iowh) != 0)
++	if (bus_space_map(iot, ETHERNEC_WRITE_PORT, 0x10000, 0, &iowh) != 0)
+ 		goto out1;
+ 
+ 	/* XXX abuse stride */
+@@ -254,6 +251,16 @@
+ 	/* call MI ne2000 attach function */
+ 	ne2000_attach(nsc, NULL);
+ 
++	/* Share these mappings with the NetUSBee host controller. */
++	{
++		struct netusbee_attach_args na = {
++			.na_iot = iot,
++			.na_readh = ioh,
++			.na_writeh = iowh,
++		};
++		(void)config_found(self, &na, NULL, CFARGS_NONE);
++	}
++
+ 	/* emulate interrupts by callout(9) */
+ 	aprint_normal_dev(self, "using %d Hz polling\n", hz / ETHERNEC_TICK);
+ 	callout_init(&sc->sc_poll, 0);
+@@ -262,9 +269,9 @@
+ 	return;
+ 
+  out2:
+-	bus_space_unmap(iot, iowh, NE2000_NPORTS << ETHERNEC_PORT_STRIDE);
++	bus_space_unmap(iot, iowh, 0x10000);
+  out1:
+-	bus_space_unmap(iot, ioh, NE2000_NPORTS << ETHERNEC_PORT_STRIDE);
++	bus_space_unmap(iot, ioh, 0x10000);
+  out:
+ 	return;
+ }

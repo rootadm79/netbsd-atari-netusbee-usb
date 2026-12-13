@@ -1,0 +1,13 @@
+--- a/sys/arch/atari/dev/if_ne_mb.c
++++ b/sys/arch/atari/dev/if_ne_mb.c
+@@ -282,7 +282,9 @@
+ 	dsc = &nsc->sc_dp8390;
+ 
+ 	s = splnet();
+-	(void)dp8390_intr(dsc);
++	/* The receive ring is initialized only when the interface is started. */
++	if ((dsc->sc_ec.ec_if.if_flags & IFF_RUNNING) != 0)
++		(void)dp8390_intr(dsc);
+ 	splx(s);
+ 
+ 	callout_schedule(&sc->sc_poll, ETHERNEC_TICK);

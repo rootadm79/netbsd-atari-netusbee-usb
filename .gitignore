@@ -1,0 +1,8 @@
+# Local Falcon configuration and investigation notes are not part of the
+# distributable driver repository.
+/FALCON
+/DRIVER_NOTES.md
+/USB_AUDIT.md
+/sys/arch/atari/conf/files.atari
+/sys/arch/atari/dev/if_ne_mb.c
+/sys/conf/files.netusbee.patch
