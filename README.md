@@ -4,6 +4,10 @@ An experimental USB 1.1 host-controller driver for the ISP1160-based NetUSBee
 cartridge on Atari systems. The current prototype targets NetBSD 10.1 on an
 Atari Falcon with EtherNEC present in the ROM cartridge slot.
 
+This project adds USB host-controller support to the NetUSBee cartridge.
+Ethernet support is provided by NetBSD's existing EtherNEC/`ne` driver and is
+not implemented by this project.
+
 The ISP1160's register and FIFO windows overlap the EtherNEC cartridge
 mapping. The integration patch shares those mappings through the existing
 `ne_mb` attachment and registers NetUSBee as a child of `ne`.
@@ -73,7 +77,8 @@ patch is not yet part of NetBSD and should be treated as experimental.
 
 ## Licensing and provenance
 
-The new driver files carry a two-clause BSD license. FreeMiNT's GPL-licensed
-NetUSBee implementation was consulted as a hardware-behavior reference. Before
-upstream submission, review the code's provenance and settle the exact author
-and copyright attribution. Do not represent this as a FreeMiNT port.
+The new driver files are attributed to Michal Pavlis under a two-clause BSD
+license. FreeMiNT's GPL-licensed NetUSBee implementation was consulted as a
+hardware-behavior reference; this is a separate NetBSD driver, not a FreeMiNT
+port. Review source provenance and license compatibility before proposing it
+upstream.

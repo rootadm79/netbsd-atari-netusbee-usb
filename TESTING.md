@@ -24,6 +24,9 @@
 - The Dell mouse enumerated through `uhidev` and `ums`, creating `wsmouse0`.
   Xorg pointer operation and simultaneous mouse/storage use were not validated
   as part of the host-controller test.
+- The project owner reports using the Falcon's USB and audio support for
+  several days with very stable operation. This reflects experience on this
+  machine; the specific ongoing USB workloads are not documented here.
 
 ## Limits of these results
 
@@ -35,21 +38,3 @@ provided. Isochronous transfers and suspend/resume remain unsupported.
 PTD submission is synchronous and polled. Arbitration when another endpoint
 starts while the controller is busy, and cancellation during an in-flight
 PTD, still need dedicated review and testing.
-
-## Xorg R7 Atari DDX (not yet run on the display)
-
-- Both DDX sources compiled natively on the Falcon with `-fPIC -Wall -Werror`
-  against its NetBSD 10.1/Xorg headers and linked into a temporary m68k module.
-- After removing redundant direct view-display ioctls, both module objects
-  were rebuilt against the same updated header and relinked in `/tmp`; the
-  resulting NetBSD/m68k module exports `atariModuleData`. It was not loaded,
-  and no display-changing ioctl was issued.
-- The ordered public-ABI patches apply to a temporary copy of the exact
-  Falcon NetBSD 10.1 headers. Native compile-time assertions passed for the
-  structure sizes, pointer offsets, and VIO ioctl request values.
-- The working kernel source still lacks patch 0003's clearing of
-  `bmap_t.vga_address` on userland `VIOCGBMAP` copyout. Do not load the module
-  or issue that ioctl until a kernel with the fix is installed. No kernel
-  rebuild, installation, or restart was done during this preparation.
-- Mode readback, planar rendering, palette changes, VT switching, and
-  restoration of the 640×400×1 console remain hardware acceptance tests.
